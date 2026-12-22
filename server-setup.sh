@@ -21,7 +21,8 @@ fi
 
 id sectionwatch &>/dev/null || useradd --system --create-home --shell /usr/sbin/nologin sectionwatch
 mkdir -p $APP
-cp "$SRC"/{package.json,config.json,lib.mjs,login.mjs,scrape.mjs,swap.mjs,watcher.mjs} $APP/
+cp "$SRC"/{package.json,lib.mjs,login.mjs,scrape.mjs,swap.mjs,watcher.mjs} $APP/
+[ -e $APP/config.json ] || cp "$SRC/config.json" $APP/   # never overwrite the live config
 cd $APP
 export PLAYWRIGHT_BROWSERS_PATH=$APP/browsers
 npm install --omit=dev --no-audit --no-fund

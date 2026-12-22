@@ -2,7 +2,7 @@ import { chromium } from 'playwright-core';
 import { execFile } from 'node:child_process';
 import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { decide, scheduleChange, stillWanted } from './lib.mjs';
+import { conditionMet, decide, scheduleChange, stillWanted } from './lib.mjs';
 import { LoginFailed, login, takeCreds } from './login.mjs';
 import { LoginNeeded, openSchedule, readSeats } from './scrape.mjs';
 import { swap } from './swap.mjs';
@@ -51,9 +51,11 @@ try { state = JSON.parse(readFileSync(at('state.json'), 'utf8')); } catch {}
 
 const save = () => writeFileSync(at('state.json'), JSON.stringify(state));
 const DISABLED = at('auto-disabled');
+let switching = false; // never stop in the middle of a switch
 
 // Tries the best open section. At most one submission per opening.
 async function tryRegister(page, course, wanted, seats, enrolled) {
+  if (!conditionMet(course, enrolled)) return enrolled;
   if (!cfg.autoRegister || course.autoRegister === false || existsSync(DISABLED)) return enrolled;
   const mine = [course.current, ...course.wanted.map(w => w.section)].filter(s => enrolled.includes(s));
   if (mine.length !== 1) return enrolled;
@@ -62,7 +64,9 @@ async function tryRegister(page, course, wanted, seats, enrolled) {
     if (!(seats[w.section] > 0)) { delete state[key]; continue; }
     if (state[key] || (w.blockedBy ?? []).some(s => enrolled.includes(s))) continue;
     log(`${course.course}: trying to switch ${mine[0]} -> ${w.section}`);
-    const r = await swap(page, cfg.url, { from: mine[0], to: w.section }, () => { state[key] = Date.now(); save(); });
+    switching = true;
+    const r = await swap(page, cfg.url, { from: mine[0], to: w.section }, () => { state[key] = Date.now(); save(); })
+      .finally(() => { switching = false; });
     log(`${course.course}: ${r.status} ${r.reason}`);
     if (r.status === 'swapped') {
       await notify({ title: `Registered: ${course.course} ${w.label}`, body: `Switched ${mine[0]} to ${w.section}. Your other classes are unchanged.`, urgent: true });
@@ -92,7 +96,9 @@ async function check(page) {
         throw new Error(`${course.course}: none of its configured sections are on your schedule`);
       }
       const seats = await readSeats(page, course.course, wanted.map(w => w.section));
-      log(`${course.course}: ` + wanted.map(w => `${w.label} ${seats[w.section]} open`).join(', '));
+      const ready = conditionMet(course, enrolled);
+      log(`${course.course}: ` + wanted.map(w => `${w.label} ${seats[w.section]} open`).join(', ') + (ready ? '' : ` (on hold until you have ${course.onlyIf.join(', ')})`));
+      if (!ready) continue;
       const now = await tryRegister(page, course, wanted, seats, enrolled);
       if (now !== enrolled) { enrolled = now; state.enrolled = now; save(); } // already alerted
       const r = decide({ course, enrolled, seats, state, now: Date.now(), remindMs: cfg.remindMinutes * 60_000 });
@@ -115,7 +121,7 @@ async function waitForLogin(page) {
 const ctx = await chromium.launchPersistentContext(at('profile'), {
   ...(mac ? { channel: 'chrome' } : {}), headless: Boolean(creds), viewport: { width: 1400, height: 1000 },
 });
-for (const s of ['SIGINT', 'SIGTERM']) process.on(s, async () => { await ctx.close().catch(() => {}); process.exit(0); });
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, async () => { while (switching) await sleep(500); await ctx.close().catch(() => {}); process.exit(0); });
 const page = ctx.pages()[0] ?? await ctx.newPage();
 // Allow leaving a page with an unsaved preview; refuse every other pop-up.
 page.on('dialog', d => (d.type() === 'beforeunload' ? d.accept() : d.dismiss()).catch(() => {}));

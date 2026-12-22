@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, parseAvail, scheduleChange, stillWanted } from './lib.mjs';
+import { conditionMet, decide, parseAvail, scheduleChange, stillWanted } from './lib.mjs';
 import { takeCreds, totp } from './login.mjs';
 
 const ece = { course: 'ECE 20001', wanted: [
@@ -53,4 +53,10 @@ test('schedule changes are reported', () => {
   assert.equal(scheduleChange(old, [...old].reverse(), [ece]), null);
   assert.match(scheduleChange(old, ['24561-025', '25956-809'], [ece]).title, /You got ECE 20001 8:30/);
   assert.match(scheduleChange(old, ['25956-809'], [ece]).title, /LEFT/);
+});
+test('onlyIf holds a course back', () => {
+  const c = { ...ece, onlyIf: ['55491-002'] };
+  assert.equal(conditionMet(c, ['26418-004']), false);
+  assert.equal(conditionMet(c, ['55491-002']), true);
+  assert.equal(conditionMet(ece, []), true);
 });

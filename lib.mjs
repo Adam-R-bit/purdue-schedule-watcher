@@ -44,3 +44,6 @@ export function scheduleChange(before, after, courses) {
   const title = won ? `You got ${won.course} ${won.label}` : added.length ? 'Your schedule changed' : 'A CLASS LEFT YOUR SCHEDULE';
   return { title, body: `Added: ${added.join(', ') || 'none'}. Removed: ${removed.join(', ') || 'none'}.`, urgent: true };
 }
+
+// `onlyIf` lists sections you must already be registered in before this course is touched.
+export const conditionMet = (course, enrolled) => (course.onlyIf ?? []).every(s => enrolled.includes(s));

@@ -17,6 +17,7 @@ Copy `config.example.json` to `config.json` (git ignores it) and edit:
 - `url`: `session` is the term and campus, such as `Spring2027PWL`.
 - `current`: the section you have now. `wanted`: sections you'd accept, best first.
 - `blockedBy`: sections you must leave first because of a time clash.
+- `onlyIf`: leave this course alone until you're registered in these sections.
 - `anyIsFine`: stop once you're in any wanted section, instead of holding out for the first.
 - `autoRegister`: `true` to switch automatically. Set it to `false` on a course for alerts only.
 
@@ -37,6 +38,17 @@ Install ntfy, make up a long random topic name, put it in `ntfyTopic`, and subsc
 `PURDUE_USER` is your full sign-in email. `PURDUE_TOTP_SECRET` is the text key shown when you add
 "a different authenticator app" at https://mysignins.microsoft.com/security-info.
 In the password, put a backslash before any `"` or `\`.
+
+### Updates from GitHub
+    ./section-watcher/enable-auto-update.sh https://github.com/OWNER/REPO.git
+
+Every 5 minutes the server checks `main`, tests any new commit, installs it and restarts the watcher. It waits
+for a switch in progress and rolls back if the new version won't start. Anyone who can push to `main` can run
+code with access to your login, so protect that GitHub account. `config.json` and changes to the setup and
+update scripts are not updated this way.
+
+    journalctl -u purdue-section-watcher-update                      # history
+    systemctl disable --now purdue-section-watcher-update.timer      # turn off
 
 After two failed sign-ins it stops so it can't lock your account. Fix the file, then:
 
