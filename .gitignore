@@ -1,0 +1,7 @@
+node_modules/
+profile/
+state.json
+config.json
+login-failures
+*.env
+auto-disabled

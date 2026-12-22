@@ -1,0 +1,26 @@
+{
+  "url": "https://timetable.mypurdue.purdue.edu/Timetabling/sectioning?session=Spring2027PWL",
+  "autoRegister": false,
+  "pollMinutes": 5,
+  "remindMinutes": 15,
+  "ntfyTopic": "",
+  "courses": [
+    {
+      "course": "SUBJ 10000",
+      "current": "11111-001",
+      "wanted": [
+        { "section": "22222-002", "label": "MWF 12:30p", "blockedBy": ["33333-003"], "blockedNote": "clashes with another class; move that first" },
+        { "section": "44444-004", "label": "MWF 10:30a" }
+      ]
+    },
+    {
+      "course": "SUBJ 20000",
+      "current": "55555-005",
+      "autoRegister": false,
+      "anyIsFine": true,
+      "wanted": [
+        { "section": "66666-006", "label": "rec T 10:30a" }
+      ]
+    }
+  ]
+}

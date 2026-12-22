@@ -1,0 +1,12 @@
+{
+  "name": "purdue-section-watcher",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "caffeinate -i node watcher.mjs",
+    "once": "node watcher.mjs --once",
+    "test-alert": "node watcher.mjs --test-alert",
+    "test": "node --test"
+  },
+  "dependencies": { "playwright-core": "^1.50.0" }
+}
